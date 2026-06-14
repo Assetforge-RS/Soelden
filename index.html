@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Meine Bike-Packliste</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    margin: 0;
+    background: #f3f5f7;
+    color: #222;
+  }
+  header {
+    background: linear-gradient(135deg, #111, #2f6f4e);
+    color: white;
+    padding: 24px 18px;
+    border-radius: 0 0 24px 24px;
+  }
+  h1 { margin: 0; font-size: 24px; }
+  .subtitle { opacity: .9; margin-top: 6px; font-size: 14px; }
+  main { padding: 14px; }
+  .card {
+    background: white;
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.08);
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 16px;
+  }
+  label:last-child { border-bottom: none; }
+  input[type="checkbox"] {
+    transform: scale(1.25);
+  }
+  .itemText.checked {
+    text-decoration: line-through;
+    color: #888;
+  }
+  .addBox {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  input[type="text"], input[type="email"] {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+  }
+  button {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #2f6f4e;
+    color: white;
+  }
+  .secondary {
+    background: #222;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    position: sticky;
+    bottom: 0;
+    background: #f3f5f7;
+    padding: 10px 0 14px;
+  }
+  .count {
+    font-size: 14px;
+    color: #555;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚵 Meine Bike-Packliste</h1>
+  <div class="subtitle">Für Sölden, Dauerregen, Schlamm und Bikeurlaub</div>
+</header>
+
+<main id="app"></main>
+
+<script>
+const categories = [
+  {
+    title: "👕 Bike-Bekleidung",
+    items: [
+      "6–8 Bike-Trikots",
+      "2–3 Merino-Unterhemden / Baselayer",
+      "2 wasserdichte Gore-Tex-Regenjacken",
+      "1 leichte Windjacke",
+      "1 warmer Midlayer",
+      "4–6 Bike-Hosen oder Shorts",
+      "2–3 lange Regenhosen",
+      "6–8 gepolsterte Innenhosen / Bibs",
+      "4–6 Paar Bike-Handschuhe",
+      "1 Paar wasserdichte Regenhandschuhe",
+      "1 Paar warme Handschuhe",
+      "12–15 Paar Funktionssocken",
+      "2–3 Paar Merino-Socken"
+    ]
+  },
+  {
+    title: "👟 Schuhe",
+    items: [
+      "2 Paar Bikeschuhe",
+      "1 Paar wasserdichte Freizeit- / Wanderschuhe",
+      "1 Paar leichte Sneaker",
+      "Badelatschen oder Crocs"
+    ]
+  },
+  {
+    title: "🛡️ Schutzkleidung",
+    items: [
+      "Fullface-Helm",
+      "Halbschalenhelm",
+      "Knieprotektoren",
+      "Ellenbogenprotektoren",
+      "Rückenprotektor oder Protektorweste",
+      "Neckwarmer / Buff",
+      "Beanie oder dünne Mütze"
+    ]
+  },
+  {
+    title: "🧥 Freizeitkleidung",
+    items: [
+      "6 T-Shirts",
+      "2–3 Pullover / Hoodies",
+      "1 warme Jacke",
+      "2 lange Hosen",
+      "1 Jogginghose",
+      "1–2 kurze Hosen",
+      "8–10 Unterhosen"
+    ]
+  },
+  {
+    title: "🌧️ Regen & Schlechtwetter",
+    items: [
+      "Imprägnierspray",
+      "Wasserdichte Überschuhe",
+      "Wasserdichte Socken",
+      "Mikrofaserhandtücher",
+      "Wäscheleine + Klammern",
+      "Zeitungspapier oder Schuhtrockner",
+      "Müllsäcke für nasse Kleidung",
+      "Zip-Beutel"
+    ]
+  },
+  {
+    title: "🔧 Bike-Ausrüstung",
+    items: [
+      "Bike",
+      "Pedale",
+      "Helm",
+      "Brille + Ersatzglas",
+      "Trinkrucksack",
+      "2–3 Ersatzschläuche",
+      "Tubeless-Plugs",
+      "Multitool",
+      "Minipumpe",
+      "CO₂-Kartuschen",
+      "Kettenschloss",
+      "Kettenöl für Nässe",
+      "Ersatz-Bremsbeläge",
+      "Schaltauge",
+      "Kabelbinder",
+      "Panzertape"
+    ]
+  },
+  {
+    title: "🧴 Pflege & Elektronik",
+    items: [
+      "Duschzeug",
+      "Zahnbürste / Zahnpasta",
+      "Sonnencreme",
+      "Chamois-Creme",
+      "Medikamente",
+      "Blasenpflaster",
+      "Handy + Ladekabel",
+      "Powerbank",
+      "Fahrradcomputer + Ladegerät",
+      "GoPro + Akkus",
+      "Mehrfachsteckdose"
+    ]
+  }
+];
+
+const app = document.getElementById("app");
+
+function render() {
+  app.innerHTML = "";
+
+  categories.forEach((cat, catIndex) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const title = document.createElement("h2");
+    title.textContent = cat.title;
+    card.appendChild(title);
+
+    cat.items.forEach((item, itemIndex) => {
+      const label = document.createElement("label");
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.dataset.cat = catIndex;
+      checkbox.dataset.item = itemIndex;
+
+      const span = document.createElement("span");
+      span.className = "itemText";
+      span.textContent = item;
+
+      checkbox.addEventListener("change", () => {
+        span.classList.toggle("checked", checkbox.checked);
+        updateCount();
+      });
+
+      label.appendChild(checkbox);
+      label.appendChild(span);
+      card.appendChild(label);
+    });
+
+    const addBox = document.createElement("div");
+    addBox.className = "addBox";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Eigenen Punkt hinzufügen";
+
+    const button = document.createElement("button");
+    button.textContent = "+";
+    button.onclick = () => {
+      if (input.value.trim()) {
+        cat.items.push(input.value.trim());
+        render();
+      }
+    };
+
+    addBox.appendChild(input);
+    addBox.appendChild(button);
+    card.appendChild(addBox);
+
+    app.appendChild(card);
+  });
+
+  const actionCard = document.createElement("div");
+  actionCard.className = "card";
+
+  actionCard.innerHTML = `
+    <h2>📤 Export</h2>
+    <input id="email" type="email" placeholder="Deine E-Mail-Adresse">
+    <div class="count" id="count"></div>
+    <div class="actions">
+      <button onclick="exportPDF()">📄 Als PDF exportieren</button>
+      <button class="secondary" onclick="sendEmail()">✉️ Per E-Mail senden</button>
+    </div>
+  `;
+
+  app.appendChild(actionCard);
+  updateCount();
+}
+
+function getListText(onlyChecked = false) {
+  let text = "Meine persönliche Bike-Packliste\\n\\n";
+
+  document.querySelectorAll(".card").forEach((card, index) => {
+    const h2 = card.querySelector("h2");
+    if (!h2 || h2.textContent.includes("Export")) return;
+
+    text += h2.textContent + "\\n";
+
+    card.querySelectorAll("label").forEach(label => {
+      const cb = label.querySelector("input");
+      const item = label.querySelector("span").textContent;
+      if (!onlyChecked || cb.checked) {
+        text += (cb.checked ? "✅ " : "☐ ") + item + "\\n";
+      }
+    });
+
+    text += "\\n";
+  });
+
+  return text;
+}
+
+function updateCount() {
+  const all = document.querySelectorAll('input[type="checkbox"]').length;
+  const checked = document.querySelectorAll('input[type="checkbox"]:checked').length;
+  const count = document.getElementById("count");
+  if (count) count.textContent = `${checked} von ${all} Punkten eingepackt`;
+}
+
+async function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const text = getListText(false);
+  const lines = doc.splitTextToSize(text, 180);
+
+  doc.setFontSize(16);
+  doc.text("Meine persönliche Bike-Packliste", 15, 15);
+
+  doc.setFontSize(10);
+  doc.text(lines, 15, 28);
+
+  doc.save("meine-bike-packliste.pdf");
+}
+
+function sendEmail() {
+  const email = document.getElementById("email").value || "";
+  const subject = encodeURIComponent("Meine persönliche Bike-Packliste");
+  const body = encodeURIComponent(getListText(false));
+  window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+}
+
+render();
+</script>
+
+</body>
+</html>
